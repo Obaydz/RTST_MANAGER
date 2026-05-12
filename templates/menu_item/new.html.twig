@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Menu Item{% endblock %}
+{% block page_title %}New Menu Item{% endblock %}
+
+{% block body %}
+
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ path('app_restaurant_index') }}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{{ path('app_menu_item_index') }}">Menu Items</a></li>
+        <li class="breadcrumb-item active">New Item</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-gradient-primary text-white">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-plus-circle mr-2"></i> Add Menu Item
+                </h6>
+            </div>
+            <div class="card-body">
+                {{ include('menu_item/_form.html.twig', { button_label: 'Add Menu Item', button_class: 'btn-primary' }) }}
+            </div>
+            <div class="card-footer bg-white">
+                <a href="{{ path('app_menu_item_index') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to list
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,36 @@
+{{ form_start(form) }}
+    {% if form.restaurant is defined %}
+    <div class="form-group">
+        {{ form_label(form.restaurant, 'Restaurant', {'label_attr': {'class': 'font-weight-bold'}}) }}
+        {{ form_widget(form.restaurant, {'attr': {'class': 'form-control'}}) }}
+        {{ form_errors(form.restaurant) }}
+    </div>
+    {% endif %}
+
+    <div class="form-group">
+        {{ form_label(form.name, 'Item Name', {'label_attr': {'class': 'font-weight-bold'}}) }}
+        {{ form_widget(form.name, {'attr': {'class': 'form-control'}}) }}
+        {{ form_errors(form.name) }}
+    </div>
+
+    <div class="form-group">
+        {{ form_label(form.unit, 'Unit (e.g. kg, L, pcs)', {'label_attr': {'class': 'font-weight-bold'}}) }}
+        {{ form_widget(form.unit, {'attr': {'class': 'form-control'}}) }}
+        {{ form_errors(form.unit) }}
+    </div>
+
+    <div class="form-group">
+        {{ form_label(form.quantity, 'Current Quantity', {'label_attr': {'class': 'font-weight-bold'}}) }}
+        {{ form_widget(form.quantity, {'attr': {'class': 'form-control'}}) }}
+        {{ form_errors(form.quantity) }}
+    </div>
+
+    <div class="form-group">
+        {{ form_label(form.lowThreshold, 'Low Stock Threshold', {'label_attr': {'class': 'font-weight-bold'}}) }}
+        {{ form_widget(form.lowThreshold, {'attr': {'class': 'form-control'}}) }}
+        {{ form_errors(form.lowThreshold) }}
+        <small class="form-text text-muted">When quantity falls below this number, it will be marked as "Low" for the chef.</small>
+    </div>
+
+    <button class="btn btn-primary">{{ button_label|default('Save') }}</button>
+{{ form_end(form) }}

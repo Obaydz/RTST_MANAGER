@@ -1,0 +1,360 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Manager Dashboard{% endblock %}
+{% block page_title %}Manager Dashboard — {{ restaurant.name }}{% endblock %}
+
+{% block stylesheets %}
+<style>
+.stat-card { border-radius:1rem;border:none;transition:transform .18s ease,box-shadow .18s ease; }
+.stat-card:hover { transform:translateY(-4px);box-shadow:0 .75rem 1.5rem rgba(0,0,0,.15) !important; }
+.stat-icon { width:56px;height:56px;border-radius:.75rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem; }
+.quick-action-btn { border-radius:.75rem;font-size:.85rem;font-weight:600;transition:transform .15s,box-shadow .15s; }
+.quick-action-btn:hover { transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.15); }
+.welcome-banner { background:linear-gradient(135deg,#4e73df 0%,#224abe 100%);border-radius:1rem;color:#fff; }
+.welcome-banner .rst-badge { background:rgba(255,255,255,.15);border-radius:.5rem;padding:.2rem .75rem;font-size:.8rem; }
+.task-badge { font-size:.7rem;padding:.3em .6em;border-radius:.4rem; }
+.role-pill { font-size:.72rem;padding:.25em .65em;border-radius:999px; }
+.staff-avatar { width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;flex-shrink:0; }
+</style>
+{% endblock %}
+
+{% block body %}
+
+{# Welcome Banner #}
+<div class="welcome-banner shadow p-4 mb-4 d-sm-flex align-items-center justify-content-between">
+    <div>
+        <span class="rst-badge text-uppercase font-weight-bold mb-2 d-inline-block">
+            <i class="fas fa-store mr-1"></i> {{ restaurant.name }}
+        </span>
+        <h1 class="h3 mb-1 font-weight-bold">Welcome back, {{ manager.firstName }}! 👋</h1>
+        <p class="mb-0" style="opacity:.85;font-size:.9rem;">
+            Here's what's happening at <strong>{{ restaurant.name }}</strong> today.
+        </p>
+    </div>
+    <div class="mt-3 mt-sm-0 d-flex" style="gap:.6rem;">
+        <a href="{{ path('app_restaurant_edit', {'id': restaurant.id}) }}"
+           class="btn btn-light btn-sm font-weight-bold" id="editRestaurantBtn">
+            <i class="fas fa-edit mr-1"></i> Edit Restaurant
+        </a>
+        <a href="{{ path('app_restaurant_show', {'id': restaurant.id}) }}"
+           class="btn btn-outline-light btn-sm font-weight-bold" id="viewRestaurantBtn">
+            <i class="fas fa-eye mr-1"></i> View Details
+        </a>
+    </div>
+</div>
+
+{# Stats Cards #}
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card shadow h-100 py-2">
+            <div class="card-body d-flex align-items-center" style="gap:1rem;">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#4e73df,#224abe);color:#fff;">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div>
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Staff</div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ staffCount }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card shadow h-100 py-2">
+            <div class="card-body d-flex align-items-center" style="gap:1rem;">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#1cc88a,#13855c);color:#fff;">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div>
+                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Active Menus</div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ menuCount }}</div>
+                    <div class="text-xs text-muted">{{ totalItems }} items total</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card shadow h-100 py-2">
+            <div class="card-body d-flex align-items-center" style="gap:1rem;">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#f6c23e,#dda20a);color:#fff;">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <div>
+                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Tasks</div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ pendingTasks|length }}</div>
+                    <div class="text-xs text-muted">{{ doneTasks|length }} completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card shadow h-100 py-2">
+            <div class="card-body d-flex align-items-center" style="gap:1rem;">
+                <div class="stat-icon" style="background:linear-gradient(135deg,#e74a3b,#be2617);color:#fff;">
+                    <i class="fas fa-euro-sign"></i>
+                </div>
+                <div>
+                    <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Today's Revenue</div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ todayRevenue|number_format(2) }} TND</div>
+                    <div class="text-xs text-muted">completed orders</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Quick Actions #}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-bolt mr-2"></i> Quick Actions</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-6 col-sm-4 col-md-2 mb-3">
+                <a href="{{ path('app_employer_new') }}" id="hireStaffBtn"
+                   class="quick-action-btn btn btn-primary btn-block d-flex flex-column align-items-center p-3">
+                    <i class="fas fa-user-plus fa-lg mb-2"></i><span>Hire Staff</span>
+                </a>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2 mb-3">
+                <a href="{{ path('employer_index') }}" id="viewStaffBtn"
+                   class="quick-action-btn btn btn-info btn-block d-flex flex-column align-items-center p-3">
+                    <i class="fas fa-users fa-lg mb-2"></i><span>View Staff</span>
+                </a>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2 mb-3">
+                <a href="{{ path('app_menu_new') }}" id="addMenuBtn"
+                   class="quick-action-btn btn btn-success btn-block d-flex flex-column align-items-center p-3">
+                    <i class="fas fa-plus-circle fa-lg mb-2"></i><span>Add Menu</span>
+                </a>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2 mb-3">
+                <a href="{{ path('app_menu_index') }}" id="viewMenusBtn"
+                   class="quick-action-btn btn btn-secondary btn-block d-flex flex-column align-items-center p-3">
+                    <i class="fas fa-book-open fa-lg mb-2"></i><span>My Menus</span>
+                </a>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2 mb-3">
+                <a href="{{ path('app_task_new') }}" id="assignTaskBtn"
+                   class="quick-action-btn btn btn-warning btn-block d-flex flex-column align-items-center p-3">
+                    <i class="fas fa-tasks fa-lg mb-2"></i><span>Assign Task</span>
+                </a>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2 mb-3">
+                <a href="{{ path('app_restaurant_show', {'id': restaurant.id}) }}" id="viewRstBtn"
+                   class="quick-action-btn btn btn-dark btn-block d-flex flex-column align-items-center p-3">
+                    <i class="fas fa-store fa-lg mb-2"></i><span>Restaurant</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Main Row: Staff + Tasks/Orders #}
+<div class="row">
+
+    {# Staff Overview #}
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 d-flex align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-users mr-2"></i> My Staff
+                    <span class="badge badge-primary badge-pill ml-1">{{ staffCount }}</span>
+                </h6>
+                <a href="{{ path('app_employer_new') }}" class="btn btn-primary btn-sm" id="hireStaffHeaderBtn">
+                    <i class="fas fa-plus mr-1"></i> Hire
+                </a>
+            </div>
+            <div class="card-body p-0">
+                {% if staff is empty %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-users fa-3x text-gray-300 mb-3"></i>
+                        <p class="text-muted mb-3">No staff yet.</p>
+                        <a href="{{ path('app_employer_new') }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-user-plus mr-1"></i> Hire First Employee
+                        </a>
+                    </div>
+                {% else %}
+                    {% if roleBreakdown is not empty %}
+                    <div class="px-3 pt-3 pb-2 d-flex flex-wrap" style="gap:.4rem;">
+                        {% for role, cnt in roleBreakdown %}
+                            <span class="badge badge-pill badge-light border">
+                                <strong>{{ cnt }}</strong> {{ role }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% set avatarColors = ['#4e73df','#1cc88a','#f6c23e','#e74a3b','#36b9cc','#5a5c69'] %}
+                    {% set roleColors = {'Manager':'primary','Cashier':'info','Chef':'success','Waiter':'secondary','Cleaner':'light'} %}
+                    <div class="list-group list-group-flush">
+                        {% for emp in staff %}
+                        <div class="list-group-item d-flex align-items-center py-2" style="gap:.75rem;">
+                            <div class="staff-avatar text-white"
+                                 style="background:{{ avatarColors[loop.index0 % 6] }};">
+                                {{ emp.firstName|slice(0,1)|upper }}{{ emp.lastName|slice(0,1)|upper }}
+                            </div>
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <div class="font-weight-bold text-gray-800 text-truncate" style="font-size:.9rem;">
+                                    {{ emp.firstName }} {{ emp.lastName }}
+                                </div>
+                                <span class="badge badge-{{ roleColors[emp.role] ?? 'secondary' }} role-pill">
+                                    {{ emp.role }}
+                                </span>
+                                <span class="text-muted small ml-1">{{ emp.salary }} TND/mo</span>
+                            </div>
+                            <div class="d-flex" style="gap:.3rem;">
+                                <a href="{{ path('app_employer_show', {'id': emp.id}) }}"
+                                   class="btn btn-info btn-sm" title="View" style="width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;">
+                                    <i class="fas fa-eye" style="font-size:.65rem;"></i>
+                                </a>
+                                <a href="{{ path('app_employer_edit', {'id': emp.id}) }}"
+                                   class="btn btn-warning btn-sm" title="Edit" style="width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;">
+                                    <i class="fas fa-edit" style="font-size:.65rem;"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="card-footer bg-white text-center py-2">
+                        <a href="{{ path('employer_index') }}" class="btn btn-link btn-sm text-primary font-weight-bold">
+                            View All Staff <i class="fas fa-arrow-right ml-1"></i>
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# Tasks + Orders #}
+    <div class="col-lg-7">
+
+        {# Task Board #}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-warning">
+                    <i class="fas fa-clipboard-list mr-2"></i> Task Board
+                </h6>
+                <div class="d-flex align-items-center" style="gap:.4rem;">
+                    <span class="badge badge-warning badge-pill">{{ pendingTasks|length }} pending</span>
+                    <a href="{{ path('app_task_new') }}" class="btn btn-warning btn-sm ml-1" id="assignTaskSideBtn">
+                        <i class="fas fa-plus mr-1"></i> Assign
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if tasks is empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-clipboard fa-3x text-gray-300 mb-3"></i>
+                        <p class="text-muted mb-2">No tasks assigned yet.</p>
+                        <a href="{{ path('app_task_new') }}" class="btn btn-warning btn-sm">
+                            <i class="fas fa-plus mr-1"></i> Assign First Task
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Task</th>
+                                    <th>Assigned To</th>
+                                    <th class="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for task in tasks|slice(0, 6) %}
+                                <tr>
+                                    <td>
+                                        <span class="font-weight-bold" style="font-size:.85rem;">{{ task.title }}</span>
+                                        {% if task.description %}
+                                            <br><span class="text-muted" style="font-size:.75rem;">
+                                                {{ task.description|slice(0,50) }}{% if task.description|length > 50 %}…{% endif %}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="font-size:.85rem;">{{ task.employer.firstName }} {{ task.employer.lastName }}</td>
+                                    <td class="text-center">
+                                        {% if task.status == 'pending' %}
+                                            <span class="badge badge-warning task-badge">Pending</span>
+                                        {% elseif task.status == 'in_progress' %}
+                                            <span class="badge badge-info task-badge">In Progress</span>
+                                        {% elseif task.status == 'done' %}
+                                            <span class="badge badge-success task-badge">Done</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary task-badge">{{ task.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if tasks|length > 6 %}
+                    <div class="card-footer bg-white text-center py-2">
+                        <a href="{{ path('app_task_index') }}" class="btn btn-link btn-sm text-warning font-weight-bold">
+                            View All {{ tasks|length }} Tasks <i class="fas fa-arrow-right ml-1"></i>
+                        </a>
+                    </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        {# Recent Orders #}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-success">
+                    <i class="fas fa-receipt mr-2"></i> Recent Orders
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                {% if recentOrders is empty %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-receipt fa-3x text-gray-300 mb-3"></i>
+                        <p class="text-muted">No orders yet.</p>
+                    </div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th class="text-right">Total</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-center">Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recentOrders %}
+                                <tr>
+                                    <td class="text-muted small">{{ order.id }}</td>
+                                    <td class="text-right font-weight-bold" style="font-size:.85rem;">
+                                        {{ order.totalPrice|number_format(2) }} TND
+                                    </td>
+                                    <td class="text-center">
+                                        {% if order.status == 'pending' %}
+                                            <span class="badge badge-warning task-badge">Pending</span>
+                                        {% elseif order.status == 'preparing' %}
+                                            <span class="badge badge-info task-badge">Preparing</span>
+                                        {% elseif order.status == 'completed' %}
+                                            <span class="badge badge-success task-badge">Completed</span>
+                                        {% elseif order.status == 'cancelled' %}
+                                            <span class="badge badge-danger task-badge">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary task-badge">{{ order.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center text-muted" style="font-size:.75rem;">
+                                        {% if order.createdAt %}{{ order.createdAt|date('H:i') }}{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>{# end right col #}
+</div>{# end main row #}
+
+{% endblock %}

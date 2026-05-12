@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Purchase Orders{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <h1 class="h3 mb-4 text-gray-800">Purchase Orders</h1>
+
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            {% if is_admin %}
+                            <th>Restaurant</th>
+                            {% endif %}
+                            <th>Ingredient</th>
+                            <th>Order Qty</th>
+                            <th>Ordered At</th>
+                            <th>Expected Arrival</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            {% if is_admin %}
+                            <td>{{ order.stockItem.restaurant.name }}</td>
+                            {% endif %}
+                            <td>{{ order.stockItem.name }}</td>
+                            <td>{{ order.quantity|number_format(2) }} {{ order.stockItem.unit }}</td>
+                            <td>{{ order.orderedAt|date('Y-m-d H:i') }}</td>
+                            <td>{{ order.expectedAt ? order.expectedAt|date('Y-m-d') : 'N/A' }}</td>
+                            <td>
+                                {% if order.status == 'received' %}
+                                    <span class="badge badge-success">Received</span>
+                                {% else %}
+                                    <span class="badge badge-warning text-dark">Ordered</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if order.status != 'received' %}
+                                    <form method="post" action="{{ path('app_manager_mark_received', {'id': order.id}) }}" onsubmit="return confirm('Are you sure you have received this stock? It will update the inventory quantity.');" style="display: inline-block;">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('receive' ~ order.id) }}">
+                                        <button class="btn btn-sm btn-success"><i class="fas fa-box-open"></i> Mark Received</button>
+                                    </form>
+                                {% else %}
+                                    <button class="btn btn-sm btn-secondary" disabled>Stock Added</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center">No purchase orders found.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

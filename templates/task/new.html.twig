@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Task{% endblock %}
+{% block page_title %}Assign New Task{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-gradient-primary text-white">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-plus-circle mr-2"></i> Add Task
+                </h6>
+            </div>
+            <div class="card-body">
+                {{ form_start(form) }}
+                    <div class="form-group">
+                        {{ form_label(form.title, 'Task Title') }}
+                        {{ form_widget(form.title) }}
+                    </div>
+                    <div class="form-group">
+                        {{ form_label(form.description, 'Description') }}
+                        {{ form_widget(form.description) }}
+                    </div>
+                    <div class="form-group">
+                        {{ form_label(form.status, 'Status') }}
+                        {{ form_widget(form.status) }}
+                    </div>
+                    <div class="form-group">
+                        {{ form_label(form.employer, 'Assign to Employer') }}
+                        {{ form_widget(form.employer) }}
+                    </div>
+                    <button class="btn btn-primary btn-block" type="submit"><i class="fas fa-save mr-1"></i> Save Task</button>
+                {{ form_end(form) }}
+            </div>
+            <div class="card-footer bg-white">
+                <a href="{{ path('app_task_index') }}" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to list
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

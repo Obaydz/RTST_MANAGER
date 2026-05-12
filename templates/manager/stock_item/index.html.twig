@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Manage Inventory{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Inventory Items</h1>
+        <a href="{{ path('app_manager_stock_new') }}" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+            <i class="fas fa-plus fa-sm text-white-50"></i> Add Item
+        </a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            {% if is_admin %}
+                            <th>Restaurant</th>
+                            {% endif %}
+                            <th>Name</th>
+                            <th>Current Quantity</th>
+                            <th>Unit</th>
+                            <th>Low Threshold</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in stock_items %}
+                        <tr>
+                            {% if is_admin %}
+                            <td>{{ item.restaurant.name }}</td>
+                            {% endif %}
+                            <td>{{ item.name }}</td>
+                            <td>{{ item.quantity|number_format(2) }}</td>
+                            <td>{{ item.unit }}</td>
+                            <td>{{ item.lowThreshold|number_format(2) }}</td>
+                            <td>
+                                <a href="{{ path('app_manager_stock_edit', {'id': item.id}) }}" class="btn btn-sm btn-info">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                {{ include('manager/stock_item/_delete_form.html.twig', {'stock_item': item}) }}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center">No inventory items found.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

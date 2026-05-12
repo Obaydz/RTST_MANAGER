@@ -1,0 +1,57 @@
+{{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+
+<div class="form-group">
+    {{ form_label(form.name, 'Item Name', {'label_attr': {'class': 'font-weight-bold'}}) }}
+    {{ form_widget(form.name, {'attr': {
+        'class': 'form-control' ~ (form.name.vars.valid ? '' : ' is-invalid'),
+        'placeholder': 'e.g. Pizza Margherita'
+    }}) }}
+    {% if not form.name.vars.valid %}
+        <div class="invalid-feedback">{{ form_errors(form.name) }}</div>
+    {% endif %}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.description, 'Description', {'label_attr': {'class': 'font-weight-bold'}}) }}
+    {{ form_widget(form.description, {'attr': {
+        'class': 'form-control' ~ (form.description.vars.valid ? '' : ' is-invalid'),
+        'placeholder': 'e.g. Tomato sauce, mozzarella, basil',
+        'rows': '3'
+    }}) }}
+    {% if not form.description.vars.valid %}
+        <div class="invalid-feedback">{{ form_errors(form.description) }}</div>
+    {% endif %}
+</div>
+
+<div class="form-group">
+    {{ form_label(form.price, 'Price (TND)', {'label_attr': {'class': 'font-weight-bold'}}) }}
+    <div class="input-group">
+        <div class="input-group-prepend">
+            <span class="input-group-text"><i class="fas fa-euro-sign"></i></span>
+        </div>
+        {{ form_widget(form.price, {'attr': {
+            'class': 'form-control' ~ (form.price.vars.valid ? '' : ' is-invalid'),
+            'placeholder': 'e.g. 12',
+            'min': '0'
+        }}) }}
+        {% if not form.price.vars.valid %}
+            <div class="invalid-feedback">{{ form_errors(form.price) }}</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="form-group">
+    {{ form_label(form.menu, 'Menu', {'label_attr': {'class': 'font-weight-bold'}}) }}
+    {{ form_widget(form.menu, {'attr': {
+        'class': 'form-control' ~ (form.menu.vars.valid ? '' : ' is-invalid')
+    }}) }}
+    {% if not form.menu.vars.valid %}
+        <div class="invalid-feedback">{{ form_errors(form.menu) }}</div>
+    {% endif %}
+</div>
+
+<button type="submit" class="btn {{ button_class|default('btn-primary') }} btn-block">
+    <i class="fas fa-save mr-1"></i> {{ button_label|default('Save') }}
+</button>
+
+{{ form_end(form) }}

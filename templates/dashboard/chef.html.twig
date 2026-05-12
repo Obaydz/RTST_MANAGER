@@ -1,0 +1,402 @@
+{% extends 'base.html.twig' %}
+{% block title %}Kitchen Board{% endblock %}
+{% block page_title %}Kitchen Display — {{ restaurant.name }}{% endblock %}
+
+{% block stylesheets %}
+<style>
+/* ── KDS — stays within SB Admin 2 palette ───────────────────── */
+.kds-header {
+    background: linear-gradient(135deg, #e74a3b 0%, #be2617 100%);
+    border-radius: .85rem;
+    color: #fff;
+    padding: 1rem 1.4rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 16px rgba(231,74,59,.3);
+}
+.kds-clock { font-size: 2rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.kds-date  { font-size: .72rem; opacity: .7; text-align: right; }
+
+/* Stats row */
+.kds-stat-card {
+    border-radius: .75rem;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    transition: transform .15s;
+}
+.kds-stat-card:hover { transform: translateY(-3px); }
+.kds-stat-num { font-size: 1.8rem; font-weight: 900; line-height: 1.1; }
+.kds-stat-lbl { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+
+/* Refresh bar */
+.refresh-track { height: 4px; background: #eaecf4; border-radius: 999px; overflow: hidden; margin-bottom: 1.1rem; }
+.refresh-fill  { height: 100%; background: linear-gradient(90deg, #e74a3b, #f6c23e); border-radius: 999px; transition: width .9s linear; }
+.refresh-label { font-size: .7rem; color: #b7b9cc; text-align: right; margin-bottom: .25rem; }
+
+/* Columns */
+.kds-columns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 991px) { .kds-columns { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px)  { .kds-columns { grid-template-columns: 1fr; } }
+
+.col-label {
+    font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .12em;
+    padding: .5rem .85rem; border-radius: .5rem; margin-bottom: .85rem;
+    display: flex; align-items: center; justify-content: space-between;
+}
+.lbl-pending   { background: #fde8e8; color: #e74a3b; }
+.lbl-preparing { background: #fef3cd; color: #b7840a; }
+.lbl-ready     { background: #d4f3e7; color: #0f6848; }
+
+/* Order cards */
+.order-card {
+    background: #fff;
+    border-radius: .85rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    border-left: 4px solid transparent;
+    margin-bottom: .85rem;
+    overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+}
+.order-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,.1); }
+.order-card.col-pending-card   { border-left-color: #e74a3b; }
+.order-card.col-preparing-card { border-left-color: #f6c23e; }
+.order-card.col-ready-card     { border-left-color: #1cc88a; }
+
+/* Urgency pulse */
+.order-card.urgent {
+    animation: urgentPulse 2.5s ease-in-out infinite;
+}
+@keyframes urgentPulse {
+    0%,100% { box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    50%      { box-shadow: 0 2px 16px rgba(231,74,59,.35); }
+}
+
+.oc-header {
+    padding: .6rem .9rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #f0f2f8;
+}
+.oc-table { font-size: .95rem; font-weight: 800; color: #2d3748; display: flex; align-items: center; gap: .35rem; }
+.oc-meta  { display: flex; align-items: center; gap: .35rem; }
+.oc-time  { font-size: .7rem; color: #b7b9cc; font-weight: 700; }
+.oc-wait  { font-size: .7rem; font-weight: 800; border-radius: .35rem; padding: .15rem .45rem; }
+.wait-ok      { background: #d4f3e7; color: #0f6848; }
+.wait-medium  { background: #fef3cd; color: #b7840a; }
+.wait-urgent  { background: #fde8e8; color: #e74a3b; }
+
+.oc-body { padding: .7rem .9rem; }
+.oc-lines-count { font-size: .7rem; color: #b7b9cc; font-weight: 600; margin-bottom: .4rem; }
+.oc-items { list-style: none; margin: 0 0 .7rem; padding: 0; }
+.oc-items li {
+    display: flex; align-items: center; gap: .4rem;
+    font-size: .87rem; font-weight: 600; color: #3a3b45;
+    padding: .28rem 0; border-bottom: 1px solid #f5f5f5;
+}
+.oc-items li:last-child { border-bottom: none; }
+.oc-qty {
+    background: #eaecf4; color: #4e73df;
+    border-radius: .35rem; padding: .1rem .45rem;
+    font-size: .78rem; font-weight: 900; flex-shrink: 0;
+}
+.oc-action {
+    display: block; width: 100%; border: none; border-radius: .55rem;
+    padding: .6rem; font-size: .82rem; font-weight: 700; letter-spacing: .03em;
+    cursor: pointer; text-decoration: none; text-align: center;
+    transition: opacity .15s, transform .1s;
+}
+.oc-action:hover { opacity: .9; transform: scale(.99); text-decoration: none; }
+.btn-start { background: linear-gradient(135deg,#e74a3b,#be2617); color: #fff; }
+.btn-ready { background: linear-gradient(135deg,#1cc88a,#13855c); color: #fff; }
+.oc-ready-label {
+    text-align: center; padding: .5rem .7rem;
+    background: #d4f3e7; border-radius: .55rem;
+    color: #0f6848; font-size: .8rem; font-weight: 700;
+}
+
+/* Empty states */
+.kds-empty { text-align: center; padding: 2.5rem 1rem; color: #d1d3e2; }
+.kds-empty i { font-size: 2.5rem; display: block; margin-bottom: .6rem; }
+.kds-empty p { font-size: .82rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+
+{# ── Header ───────────────────────────────────────────────────── #}
+<div class="kds-header shadow">
+    <div>
+        <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;opacity:.75;margin-bottom:.2rem;">
+            <i class="fas fa-fire mr-1"></i> Kitchen Display System
+        </div>
+        <div style="font-size:1.15rem;font-weight:800;">{{ restaurant.name }}</div>
+        <div style="font-size:.78rem;opacity:.75;margin-top:.15rem;">
+            <i class="fas fa-user-circle mr-1"></i> Chef {{ employer.firstName }} {{ employer.lastName }}
+        </div>
+    </div>
+    <div class="kds-clock-wrap">
+        <div class="kds-clock" id="kdsClock">--:--:--</div>
+        <div class="kds-date"  id="kdsDate"></div>
+    </div>
+</div>
+
+{# ── Stats Cards ──────────────────────────────────────────────── #}
+<div class="row mb-3">
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card kds-stat-card h-100 border-left-danger shadow-sm py-2">
+            <div class="card-body d-flex align-items-center" style="gap:.75rem;">
+                <div style="background:#fde8e8;border-radius:.6rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas fa-fire text-danger"></i>
+                </div>
+                <div>
+                    <div class="kds-stat-num text-danger">{{ pendingOrders|length }}</div>
+                    <div class="kds-stat-lbl text-danger">Incoming</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card kds-stat-card h-100 border-left-warning shadow-sm py-2">
+            <div class="card-body d-flex align-items-center" style="gap:.75rem;">
+                <div style="background:#fef3cd;border-radius:.6rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas fa-utensils text-warning"></i>
+                </div>
+                <div>
+                    <div class="kds-stat-num text-warning">{{ preparingOrders|length }}</div>
+                    <div class="kds-stat-lbl text-warning">Cooking</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card kds-stat-card h-100 border-left-success shadow-sm py-2">
+            <div class="card-body d-flex align-items-center" style="gap:.75rem;">
+                <div style="background:#d4f3e7;border-radius:.6rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas fa-bell text-success"></i>
+                </div>
+                <div>
+                    <div class="kds-stat-num text-success">{{ readyOrders|length }}</div>
+                    <div class="kds-stat-lbl text-success">Ready</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card kds-stat-card h-100 border-left-secondary shadow-sm py-2">
+            <div class="card-body d-flex align-items-center" style="gap:.75rem;">
+                <div style="background:#eaecf4;border-radius:.6rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas fa-check-circle text-secondary"></i>
+                </div>
+                <div>
+                    <div class="kds-stat-num text-secondary">{{ completedToday }}</div>
+                    <div class="kds-stat-lbl text-secondary">Done Today</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Auto-refresh bar #}
+<div class="refresh-label">Auto-refresh in <strong id="refreshSec">30</strong>s</div>
+<div class="refresh-track mb-4"><div class="refresh-fill" id="refreshBar" style="width:100%;"></div></div>
+
+{# ── 3-Column Kanban ──────────────────────────────────────────── #}
+<div class="kds-columns">
+
+    {# ── Incoming / Pending ──────────────────────────────────── #}
+    <div>
+        <div class="col-label lbl-pending">
+            <span><i class="fas fa-fire mr-1"></i> Incoming</span>
+            <span class="badge badge-danger badge-pill">{{ pendingOrders|length }}</span>
+        </div>
+
+        {% for order in pendingOrders %}
+            {% set ageMin = ((("now"|date("U")) - (order.createdAt|date("U"))) / 60)|round(0, 'floor') %}
+            <div class="order-card col-pending-card{% if ageMin >= 10 %} urgent{% endif %}">
+                <div class="oc-header">
+                    <span class="oc-table">
+                        <i class="fas fa-chair text-muted" style="font-size:.75rem;"></i>
+                        {{ order.tableNumber }}
+                    </span>
+                    <span class="oc-meta">
+                        <span class="oc-time">{{ order.createdAt|date('H:i') }}</span>
+                        <span class="oc-wait {% if ageMin < 5 %}wait-ok{% elseif ageMin < 10 %}wait-medium{% else %}wait-urgent{% endif %}"
+                              data-ts="{{ order.createdAt|date('U') }}">
+                            {{ ageMin }}m
+                        </span>
+                        {% if ageMin >= 10 %}
+                            <span class="badge badge-danger" style="font-size:.6rem;">LATE</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="oc-body">
+                    <div class="oc-lines-count">{{ order.orderItems|length }} item line{{ order.orderItems|length != 1 ? 's' : '' }}</div>
+                    <ul class="oc-items">
+                        {% for item in order.orderItems %}
+                        <li>
+                            <span class="oc-qty">{{ item.quantity }}×</span>
+                            {{ item.menuItem.name }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{{ path('app_order_status', {'id': order.id, 'status': 'preparing'}) }}"
+                       class="oc-action btn-start">
+                        <i class="fas fa-play mr-1"></i> Start Preparing
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="kds-empty">
+                <i class="fas fa-coffee text-gray-300"></i>
+                <p class="text-gray-400">Kitchen is clear!</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {# ── Preparing ───────────────────────────────────────────── #}
+    <div>
+        <div class="col-label lbl-preparing">
+            <span><i class="fas fa-utensils mr-1"></i> Cooking</span>
+            <span class="badge badge-warning badge-pill">{{ preparingOrders|length }}</span>
+        </div>
+
+        {% for order in preparingOrders %}
+            {% set ageMin = ((("now"|date("U")) - (order.createdAt|date("U"))) / 60)|round(0, 'floor') %}
+            <div class="order-card col-preparing-card{% if ageMin >= 15 %} urgent{% endif %}">
+                <div class="oc-header">
+                    <span class="oc-table">
+                        <i class="fas fa-chair text-muted" style="font-size:.75rem;"></i>
+                        {{ order.tableNumber }}
+                    </span>
+                    <span class="oc-meta">
+                        <span class="oc-time">{{ order.createdAt|date('H:i') }}</span>
+                        <span class="oc-wait {% if ageMin < 8 %}wait-ok{% elseif ageMin < 15 %}wait-medium{% else %}wait-urgent{% endif %}"
+                              data-ts="{{ order.createdAt|date('U') }}">
+                            {{ ageMin }}m
+                        </span>
+                        {% if ageMin >= 15 %}
+                            <span class="badge badge-danger" style="font-size:.6rem;">OVERDUE</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="oc-body">
+                    <div class="oc-lines-count">{{ order.orderItems|length }} item line{{ order.orderItems|length != 1 ? 's' : '' }}</div>
+                    <ul class="oc-items">
+                        {% for item in order.orderItems %}
+                        <li>
+                            <span class="oc-qty">{{ item.quantity }}×</span>
+                            {{ item.menuItem.name }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{{ path('app_order_status', {'id': order.id, 'status': 'ready'}) }}"
+                       class="oc-action btn-ready">
+                        <i class="fas fa-bell mr-1"></i> Mark as Ready
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="kds-empty">
+                <i class="fas fa-check-circle text-gray-300"></i>
+                <p class="text-gray-400">Nothing on the stove</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {# ── Ready to Serve ──────────────────────────────────────── #}
+    <div>
+        <div class="col-label lbl-ready">
+            <span><i class="fas fa-bell mr-1"></i> Ready to Serve</span>
+            <span class="badge badge-success badge-pill">{{ readyOrders|length }}</span>
+        </div>
+
+        {% for order in readyOrders %}
+            {% set ageMin = ((("now"|date("U")) - (order.createdAt|date("U"))) / 60)|round(0, 'floor') %}
+            <div class="order-card col-ready-card">
+                <div class="oc-header">
+                    <span class="oc-table">
+                        <i class="fas fa-chair text-muted" style="font-size:.75rem;"></i>
+                        {{ order.tableNumber }}
+                    </span>
+                    <span class="oc-meta">
+                        <span class="oc-time">{{ order.createdAt|date('H:i') }}</span>
+                        <span class="oc-wait wait-ok" data-ts="{{ order.createdAt|date('U') }}">
+                            {{ ageMin }}m
+                        </span>
+                    </span>
+                </div>
+                <div class="oc-body">
+                    <ul class="oc-items">
+                        {% for item in order.orderItems %}
+                        <li>
+                            <span class="oc-qty">{{ item.quantity }}×</span>
+                            {{ item.menuItem.name }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="oc-ready-label">
+                        <i class="fas fa-check-circle mr-1"></i> Awaiting cashier pickup
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="kds-empty">
+                <i class="fas fa-shopping-bag text-gray-300"></i>
+                <p class="text-gray-400">No orders plated yet</p>
+            </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+// Live Clock
+function kdsUpdateClock() {
+    const now  = new Date();
+    const pad  = n => String(n).padStart(2, '0');
+    document.getElementById('kdsClock').textContent =
+        pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+    const days   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('kdsDate').textContent =
+        days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()];
+}
+setInterval(kdsUpdateClock, 1000);
+kdsUpdateClock();
+
+// Live wait timers
+function updateWaitTimers() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    document.querySelectorAll('.oc-wait[data-ts]').forEach(el => {
+        const ageMin = Math.floor((nowSec - parseInt(el.dataset.ts, 10)) / 60);
+        el.textContent = ageMin + 'm';
+    });
+}
+setInterval(updateWaitTimers, 30000);
+
+// Auto-refresh countdown
+const TOTAL = 30;
+let left = TOTAL;
+const barEl = document.getElementById('refreshBar');
+const secEl = document.getElementById('refreshSec');
+setInterval(() => {
+    left--;
+    secEl.textContent = left;
+    barEl.style.width = ((left / TOTAL) * 100) + '%';
+    if (left <= 0) window.location.reload();
+}, 1000);
+
+// Flash tab title when orders are pending
+{% if pendingOrders|length > 0 %}
+const orig = document.title;
+let flip = true;
+setInterval(() => {
+    document.title = flip ? '🔴 {{ pendingOrders|length }} pending!' : orig;
+    flip = !flip;
+}, 1500);
+{% endif %}
+</script>
+{% endblock %}

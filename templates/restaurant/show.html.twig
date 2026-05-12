@@ -1,0 +1,206 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ restaurant.name }}{% endblock %}
+{% block page_title %}Restaurant Details{% endblock %}
+
+{% block body %}
+
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('app_restaurant_index') }}">Dashboard</a></li>
+            <li class="breadcrumb-item active">{{ restaurant.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 bg-gradient-primary text-white">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-store mr-2"></i> Restaurant Info
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <h4 class="font-weight-bold text-primary mb-1">{{ restaurant.name }}</h4>
+                    <hr>
+                    <p class="mb-2">
+                        <i class="fas fa-map-marker-alt text-danger mr-2"></i>
+                        <strong>Address:</strong> {{ restaurant.adress }}
+                    </p>
+                    <p class="mb-2">
+                        <i class="fas fa-phone text-success mr-2"></i>
+                        <strong>Phone:</strong> {{ restaurant.phone }}
+                    </p>
+                    <p class="mb-0">
+                        <i class="fas fa-book-open text-info mr-2"></i>
+                        <strong>Menus:</strong>
+                        <span class="badge badge-info badge-pill ml-1">{{ restaurant.menus|length }}</span>
+                    </p>
+                </div>
+                <div class="card-footer bg-white">
+                    <a href="{{ path('app_restaurant_edit', {'id': restaurant.id}) }}" class="btn btn-warning btn-sm">
+                        <i class="fas fa-edit mr-1"></i> Edit
+                    </a>
+                    <button type="button" class="btn btn-danger btn-sm" data-toggle="modal" data-target="#deleteRestaurantModal">
+                        <i class="fas fa-trash mr-1"></i> Delete
+                    </button>
+                    <a href="{{ path('app_restaurant_index') }}" class="btn btn-secondary btn-sm float-right">
+                        <i class="fas fa-arrow-left mr-1"></i> Back
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="font-weight-bold text-gray-700 mb-0">
+                    <i class="fas fa-book-open mr-2"></i> Menus
+                </h5>
+                <a href="{{ path('app_menu_new', {'restaurant': restaurant.id}) }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus mr-1"></i> Add Menu
+                </a>
+            </div>
+
+            {% if restaurant.menus is empty %}
+                <div class="card shadow mb-4">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-book-open fa-4x text-gray-300 mb-3"></i>
+                        <p class="text-gray-500 mb-2">No menus yet for this restaurant.</p>
+                        <a href="{{ path('app_menu_new', {'restaurant': restaurant.id}) }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus mr-1"></i> Add First Menu
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                {% for menu in restaurant.menus %}
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-book-open mr-2"></i>
+                            <a href="{{ path('app_menu_show', {'id': menu.id}) }}" class="text-primary">{{ menu.name }}</a>
+                        </h6>
+                        <div>
+                            <span class="badge badge-primary badge-pill mr-2">{{ menu.menuItems|length }} item(s)</span>
+                            <a href="{{ path('app_menu_item_new', {'menu': menu.id}) }}" class="btn btn-sm btn-success" title="Add Item">
+                                <i class="fas fa-plus"></i> Add Item
+                            </a>
+                            <a href="{{ path('app_menu_edit', {'id': menu.id}) }}" class="btn btn-sm btn-warning" title="Edit Menu">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-danger" data-toggle="modal" data-target="#deleteMenuModal{{ menu.id }}" title="Delete Menu">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if menu.menuItems is empty %}
+                            <div class="text-center py-4">
+                                <p class="text-muted mb-2 small">No items in this menu yet.</p>
+                                <a href="{{ path('app_menu_item_new', {'menu': menu.id}) }}" class="btn btn-success btn-sm">
+                                    <i class="fas fa-plus mr-1"></i> Add Item
+                                </a>
+                            </div>
+                        {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Description</th>
+                                        <th class="text-right">Price</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in menu.menuItems %}
+                                    <tr>
+                                        <td class="font-weight-bold">{{ item.name }}</td>
+                                        <td class="text-muted small">{{ item.description }}</td>
+                                        <td class="text-right">
+                                            <span class="badge badge-success">{{ item.price }} TND</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <a href="{{ path('app_menu_item_edit', {'id': item.id}) }}" class="btn btn-warning btn-sm" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-danger btn-sm" data-toggle="modal" data-target="#deleteItemModal{{ item.id }}" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+
+                                    <div class="modal fade" id="deleteItemModal{{ item.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                        <div class="modal-dialog modal-sm">
+                                            <div class="modal-content">
+                                                <div class="modal-header bg-danger text-white">
+                                                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle mr-2"></i>Delete Item</h5>
+                                                    <button class="close text-white" type="button" data-dismiss="modal"><span>&times;</span></button>
+                                                </div>
+                                                <div class="modal-body">Delete <strong>{{ item.name }}</strong>?</div>
+                                                <div class="modal-footer">
+                                                    <button class="btn btn-secondary btn-sm" type="button" data-dismiss="modal">Cancel</button>
+                                                    <form method="post" action="{{ path('app_menu_item_delete', {'id': item.id}) }}" style="display:inline;">
+                                                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ item.id) }}">
+                                                        <button class="btn btn-danger btn-sm" type="submit">
+                                                            <i class="fas fa-trash mr-1"></i> Delete
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="modal fade" id="deleteMenuModal{{ menu.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                    <div class="modal-dialog modal-sm">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title"><i class="fas fa-exclamation-triangle mr-2"></i>Delete Menu</h5>
+                                <button class="close text-white" type="button" data-dismiss="modal"><span>&times;</span></button>
+                            </div>
+                            <div class="modal-body">Delete <strong>{{ menu.name }}</strong> and all its items?</div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary btn-sm" type="button" data-dismiss="modal">Cancel</button>
+                                <form method="post" action="{{ path('app_menu_delete', {'id': menu.id}) }}" style="display:inline;">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ menu.id) }}">
+                                    <button class="btn btn-danger btn-sm" type="submit">
+                                        <i class="fas fa-trash mr-1"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteRestaurantModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle mr-2"></i>Confirm Delete</h5>
+                    <button class="close text-white" type="button" data-dismiss="modal"><span>&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    Delete <strong>{{ restaurant.name }}</strong> and all its menus and items?
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
+                    {{ include('restaurant/_delete_form.html.twig') }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

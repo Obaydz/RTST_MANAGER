@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Restaurant{% endblock %}
+{% block page_title %}New Restaurant{% endblock %}
+
+{% block body %}
+
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path('app_restaurant_index') }}">Dashboard</a></li>
+            <li class="breadcrumb-item active">New Restaurant</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-gradient-primary text-white">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-plus-circle mr-2"></i> Create New Restaurant
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {{ include('restaurant/_form.html.twig', { button_label: 'Create Restaurant', button_class: 'btn-primary' }) }}
+                </div>
+                <div class="card-footer bg-white">
+                    <a href="{{ path('app_restaurant_index') }}" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-arrow-left mr-1"></i> Back to list
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

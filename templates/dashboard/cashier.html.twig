@@ -1,0 +1,451 @@
+{% extends 'base.html.twig' %}
+{% block title %}Cashier POS{% endblock %}
+{% block page_title %}Point of Sale — {{ employer.restaurant.name }}{% endblock %}
+
+{% block stylesheets %}
+<style>
+/* ── POS / Cashier Dashboard Styles ────────────────────────── */
+:root {
+    --pos-accent: #4e73df;
+    --pos-green:  #1cc88a;
+    --pos-dark:   #1e1e2e;
+}
+
+.pos-header {
+    background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    border-radius: 1rem;
+    color: #fff;
+    padding: 1.15rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(78,115,223,.35);
+}
+.pos-header .shift-clock { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pos-header .cashier-name { font-size: .8rem; opacity: .8; }
+
+/* Order Builder (left panel) */
+.panel-card {
+    background: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,.07);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+.panel-card-header {
+    padding: .85rem 1.15rem;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.panel-card-body { padding: 1rem 1.15rem; }
+
+/* Table number input */
+.table-input {
+    width: 100%;
+    border: 2px solid #e3e6f0;
+    border-radius: .65rem;
+    padding: .65rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: border-color .15s;
+    outline: none;
+}
+.table-input:focus { border-color: var(--pos-accent); box-shadow: 0 0 0 3px rgba(78,115,223,.12); }
+
+/* Menu item grid */
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .65rem; }
+.menu-item-tile {
+    background: #f8f9fc;
+    border: 2px solid #e3e6f0;
+    border-radius: .75rem;
+    padding: .75rem .65rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .12s;
+    text-align: center;
+    position: relative;
+}
+.menu-item-tile:hover { border-color: var(--pos-accent); background: #eef2ff; transform: translateY(-2px); }
+.menu-item-tile .item-name { font-size: .8rem; font-weight: 700; color: #2d3748; margin-bottom: .3rem; }
+.menu-item-tile .item-price { font-size: .85rem; color: var(--pos-green); font-weight: 800; }
+.menu-item-tile .item-qty-ctrl {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    margin-top: .5rem;
+}
+.menu-item-tile .qty-btn {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: var(--pos-accent);
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .12s;
+}
+.menu-item-tile .qty-btn:hover { opacity: .8; }
+.menu-item-tile .qty-display {
+    width: 28px;
+    font-size: .9rem;
+    font-weight: 800;
+    text-align: center;
+    color: #2d3748;
+}
+
+/* Order Summary (right panel) */
+.order-receipt {
+    background: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,.07);
+    overflow: hidden;
+    position: sticky;
+    top: 1.5rem;
+}
+.receipt-header {
+    background: linear-gradient(135deg,#4e73df,#224abe);
+    color: #fff;
+    padding: .9rem 1.15rem;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.receipt-items { padding: .75rem 1rem; min-height: 140px; max-height: 260px; overflow-y: auto; }
+.receipt-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .4rem 0;
+    font-size: .88rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+.receipt-item-row:last-child { border-bottom: none; }
+.receipt-total {
+    padding: .85rem 1rem;
+    background: #f8f9fc;
+    border-top: 2px solid #e3e6f0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.receipt-empty { text-align: center; padding: 2rem; color: #b7b9cc; font-size: .85rem; }
+.pos-submit-btn {
+    display: block;
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg,#1cc88a,#13855c);
+    color: #fff;
+    border: none;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    cursor: pointer;
+    transition: opacity .15s;
+}
+.pos-submit-btn:hover { opacity: .9; }
+.pos-submit-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Recent orders panel */
+.order-status-pill {
+    font-size: .7rem;
+    font-weight: 700;
+    padding: .25em .7em;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+.pill-pending   { background:#fff3cd;color:#856404; }
+.pill-preparing { background:#cce5ff;color:#004085; }
+.pill-ready     { background:#d4edda;color:#155724; }
+.pill-completed { background:#e2e3e5;color:#383d41; }
+.pill-cancelled { background:#f8d7da;color:#721c24; }
+
+.order-mini-card {
+    border: 1px solid #e3e6f0;
+    border-radius: .65rem;
+    padding: .75rem;
+    margin-bottom: .6rem;
+    transition: box-shadow .15s;
+}
+.order-mini-card:hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.order-mini-card.order-ready { border-left: 4px solid var(--pos-green); }
+.order-mini-card.order-pending { border-left: 4px solid #f6c23e; }
+.order-mini-card.order-preparing { border-left: 4px solid #4e73df; }
+.order-mini-card.order-completed { border-left: 4px solid #b7b9cc; }
+</style>
+{% endblock %}
+
+{% block body %}
+
+{# ── POS Header ──────────────────────────────────────────────── #}
+<div class="pos-header">
+    <div>
+        <div style="font-size:.75rem;opacity:.75;text-transform:uppercase;letter-spacing:.1em;">
+            <i class="fas fa-cash-register mr-1"></i> Point of Sale
+        </div>
+        <div style="font-size:1.3rem;font-weight:800;margin:.1rem 0;">{{ employer.restaurant.name }}</div>
+        <div class="cashier-name">Cashier: <strong>{{ employer.firstName }} {{ employer.lastName }}</strong></div>
+    </div>
+    <div class="text-right">
+        <div class="shift-clock" id="posClock">--:--</div>
+        <div style="font-size:.72rem;opacity:.65;" id="posDate"></div>
+    </div>
+</div>
+
+<form action="{{ path('app_order_create') }}" method="post" id="posForm">
+<div class="row">
+
+    {# ── Left: Order Builder ─────────────────────────────────── #}
+    <div class="col-lg-7">
+
+        {# Table Number #}
+        <div class="panel-card">
+            <div class="panel-card-header" style="color:#4e73df;">
+                <span><i class="fas fa-chair mr-2"></i> Table / Identifier</span>
+            </div>
+            <div class="panel-card-body">
+                <input type="text" name="tableNumber" id="tableNumber" class="table-input"
+                       placeholder="e.g. Table 5, Takeaway, Bar 2" required
+                       oninput="updateReceipt()">
+            </div>
+        </div>
+
+        {# Menu Item Grid #}
+        <div class="panel-card">
+            <div class="panel-card-header" style="color:#4e73df;">
+                <span><i class="fas fa-utensils mr-2"></i> Menu Items</span>
+                {% if menuItems %}
+                    <span class="badge badge-primary badge-pill">{{ menuItems|length }} items</span>
+                {% endif %}
+            </div>
+            <div class="panel-card-body">
+                {% if menuItems is empty %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-utensils fa-3x mb-3" style="opacity:.2;"></i>
+                        <p>No menu items found for this restaurant.</p>
+                    </div>
+                {% else %}
+                    <div class="menu-grid" id="menuGrid">
+                        {% for item in menuItems %}
+                        <div class="menu-item-tile" id="tile-{{ item.id }}">
+                            <input type="hidden" name="items[{{ item.id }}]" id="qty-{{ item.id }}" value="0">
+                            <div class="item-name">{{ item.name }}</div>
+                            <div class="item-price">{{ item.price }} TND</div>
+                            <div class="item-qty-ctrl">
+                                <button type="button" class="qty-btn"
+                                        onclick="changeQty({{ item.id }}, {{ item.price }}, '{{ item.name|e('js') }}', -1)">−</button>
+                                <span class="qty-display" id="disp-{{ item.id }}">0</span>
+                                <button type="button" class="qty-btn"
+                                        onclick="changeQty({{ item.id }}, {{ item.price }}, '{{ item.name|e('js') }}', 1)">+</button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ── Right: Order Receipt + Active Orders ─────────────────── #}
+    <div class="col-lg-5">
+
+        {# Live Receipt #}
+        <div class="order-receipt mb-4">
+            <div class="receipt-header">
+                <span><i class="fas fa-receipt mr-2"></i> Current Order</span>
+                <button type="button" onclick="clearOrder()" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:.4rem;padding:.2rem .6rem;font-size:.75rem;cursor:pointer;">
+                    Clear
+                </button>
+            </div>
+            <div class="receipt-items" id="receiptItems">
+                <div class="receipt-empty" id="receiptEmpty">
+                    <i class="fas fa-shopping-cart" style="font-size:2rem;display:block;margin-bottom:.5rem;opacity:.3;"></i>
+                    Add items to start an order
+                </div>
+            </div>
+            <div class="receipt-total">
+                <span>Total</span>
+                <span id="receiptTotal" style="color:#1cc88a;">0.00 TND</span>
+            </div>
+            <button type="submit" class="pos-submit-btn" id="submitBtn" disabled>
+                <i class="fas fa-check-circle mr-2"></i> Create Order
+            </button>
+        </div>
+
+        {# Active Orders #}
+        <div class="panel-card">
+            <div class="panel-card-header" style="color:#4e73df;">
+                <span><i class="fas fa-list-alt mr-2"></i> Active Orders</span>
+                <a href="" onclick="window.location.reload();return false;"
+                   style="font-size:.75rem;color:#4e73df;text-decoration:none;font-weight:600;">
+                    <i class="fas fa-sync-alt mr-1"></i> Refresh
+                </a>
+            </div>
+            <div class="panel-card-body p-2" style="max-height:420px;overflow-y:auto;">
+                {% set hasActive = false %}
+                {% for order in orders %}
+                    {% if order.status != 'completed' and order.status != 'cancelled' %}
+                        {% set hasActive = true %}
+                        <div class="order-mini-card order-{{ order.status }}">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="font-weight-bold" style="font-size:.9rem;">
+                                    <i class="fas fa-chair mr-1 text-muted" style="font-size:.75rem;"></i>
+                                    {{ order.tableNumber }}
+                                </span>
+                                <span class="order-status-pill pill-{{ order.status }}">{{ order.status }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="text-muted" style="font-size:.78rem;">
+                                    {% for item in order.orderItems %}{{ item.quantity }}× {{ item.menuItem.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span style="font-size:.8rem;font-weight:700;color:#1cc88a;">{{ order.totalPrice }} TND</span>
+                                <span class="text-muted" style="font-size:.75rem;">{{ order.createdAt|date('H:i') }}</span>
+                            </div>
+                            {% if order.status == 'ready' %}
+                                <a href="{{ path('app_order_status', {'id': order.id, 'status': 'completed'}) }}"
+                                   class="btn btn-success btn-sm btn-block mt-2" style="font-size:.8rem;font-weight:700;">
+                                    <i class="fas fa-cash-register mr-1"></i> Mark as Paid
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+                {% if not hasActive %}
+                    <div class="text-center py-4 text-muted" style="font-size:.85rem;">
+                        <i class="fas fa-check-circle fa-2x mb-2" style="display:block;opacity:.25;"></i>
+                        No active orders right now.
+                    </div>
+                {% endif %}
+
+                {# Completed orders section #}
+                {% set completedCount = 0 %}
+                {% for order in orders %}{% if order.status == 'completed' %}{% set completedCount = completedCount + 1 %}{% endif %}{% endfor %}
+                {% if completedCount > 0 %}
+                <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:#b7b9cc;font-weight:700;padding:.5rem 0 .25rem;">
+                    Completed Today
+                </div>
+                {% for order in orders %}
+                    {% if order.status == 'completed' %}
+                    <div class="order-mini-card order-completed">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted" style="font-size:.82rem;font-weight:600;">
+                                <i class="fas fa-chair mr-1" style="font-size:.7rem;"></i>
+                                {{ order.tableNumber }}
+                            </span>
+                            <span style="font-size:.8rem;font-weight:700;color:#5a5c69;">{{ order.totalPrice }} TND</span>
+                            <span class="text-muted" style="font-size:.75rem;">{{ order.createdAt|date('H:i') }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+</form>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+// ── Clock ────────────────────────────────────────────
+function updatePosClock() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    document.getElementById('posClock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const days   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('posDate').textContent = days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()];
+}
+setInterval(updatePosClock, 1000);
+updatePosClock();
+
+// ── POS State ────────────────────────────────────────
+const cart = {}; // { id: { name, price, qty } }
+
+function changeQty(id, price, name, delta) {
+    if (!cart[id]) cart[id] = { name, price: parseFloat(price), qty: 0 };
+    cart[id].qty = Math.max(0, cart[id].qty + delta);
+    if (cart[id].qty === 0) delete cart[id];
+    document.getElementById('qty-' + id).value  = cart[id] ? cart[id].qty : 0;
+    document.getElementById('disp-' + id).textContent = cart[id] ? cart[id].qty : 0;
+    // highlight tile
+    const tile = document.getElementById('tile-' + id);
+    if (cart[id] && cart[id].qty > 0) {
+        tile.style.borderColor = '#4e73df';
+        tile.style.background  = '#eef2ff';
+    } else {
+        tile.style.borderColor = '';
+        tile.style.background  = '';
+    }
+    updateReceipt();
+}
+
+function updateReceipt() {
+    const items     = Object.values(cart).filter(i => i.qty > 0);
+    const container = document.getElementById('receiptItems');
+    const empty     = document.getElementById('receiptEmpty');
+    const totalEl   = document.getElementById('receiptTotal');
+    const submitBtn = document.getElementById('submitBtn');
+    const tableVal  = (document.getElementById('tableNumber').value || '').trim();
+
+    container.innerHTML = '';
+    let total = 0;
+
+    if (items.length === 0) {
+        container.appendChild(Object.assign(document.createElement('div'), {
+            className: 'receipt-empty',
+            innerHTML: '<i class="fas fa-shopping-cart" style="font-size:2rem;display:block;margin-bottom:.5rem;opacity:.3;"></i>Add items to start an order'
+        }));
+        totalEl.textContent = '0.00 TND';
+        submitBtn.disabled = true;
+        return;
+    }
+
+    items.forEach(item => {
+        const lineTotal = item.qty * item.price;
+        total += lineTotal;
+        const row = document.createElement('div');
+        row.className = 'receipt-item-row';
+        row.innerHTML = `<span><strong>${item.qty}×</strong> ${item.name}</span><span style="font-weight:700;">${lineTotal.toFixed(2)} TND</span>`;
+        container.appendChild(row);
+    });
+
+    totalEl.textContent = total.toFixed(2) + ' TND';
+    submitBtn.disabled = !(items.length > 0 && tableVal.length > 0);
+}
+
+function clearOrder() {
+    Object.keys(cart).forEach(id => {
+        cart[id].qty = 0;
+        delete cart[id];
+        document.getElementById('qty-' + id).value = 0;
+        document.getElementById('disp-' + id).textContent = 0;
+        const tile = document.getElementById('tile-' + id);
+        if (tile) { tile.style.borderColor = ''; tile.style.background = ''; }
+    });
+    updateReceipt();
+}
+
+// Also update submit button when table number changes
+document.getElementById('tableNumber').addEventListener('input', updateReceipt);
+</script>
+{% endblock %}
